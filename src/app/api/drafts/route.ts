@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
 import { readArticle } from "@/lib/rss";
+import { scheduleNext } from "@/lib/publish";
 
 export const maxDuration = 30;
 
@@ -49,6 +50,7 @@ export async function PATCH(req: Request) {
   const allowed = ["body", "scheduled_at", "repeat_every_days", "image_url", "status"];
   const patch: Record<string, unknown> = Object.fromEntries(Object.entries(rest).filter(([k]) => allowed.includes(k)));
   if (patch.scheduled_at && !patch.status) patch.status = "scheduled";
+  if (patch.status === "draft" || patch.status === "scheduled") patch.error = null;
   if (patch.status && !["draft", "scheduled", "published"].includes(patch.status as string))
     return Response.json({ error: "invalid status" }, { status: 400 });
   if (patch.status === "published") patch.published_at = new Date().toISOString();
@@ -56,10 +58,7 @@ export async function PATCH(req: Request) {
   const sb = db();
   const { data, error } = await sb.from("posts").update(patch as any).eq("id", id).select().single<any>();
   if (error) return Response.json({ error: error.message }, { status: 500 });
-  if (patch.status === "published" && data.repeat_every_days && data.scheduled_at) {
-    const next = new Date(new Date(data.scheduled_at).getTime() + data.repeat_every_days * 86400000).toISOString();
-    await sb.from("posts").insert({ platform: data.platform, body: data.body, image_url: data.image_url, status: "scheduled", scheduled_at: next, repeat_every_days: data.repeat_every_days } as any);
-  }
+  if (patch.status === "published") await scheduleNext(data);
   return Response.json(data);
 }
 

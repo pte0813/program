@@ -26,7 +26,7 @@ Next.js + Supabase(DB) + Vercel. 스키마는 `supabase/migrations/0001_init.sql
 
 
 ## AI 초안 · 자동 발행 (v2)
-- **AI 초안**: 작성 탭 "AI 초안 생성" → 주제/링크 + 말투 메모로 Gemini(`GEMINI_API_KEY`, 기본 `gemini-2.5-flash`, `GEMINI_MODEL`로 변경) 후보 3개. 429 등 오류는 화면에 표시.
+- **AI 초안**: 작성 탭 "AI 초안 생성" → 주제/링크 + 말투 메모로 Gemini(`GEMINI_API_KEY`, 기본 `gemini-3.5-flash-lite`, `GEMINI_MODEL`로 변경) 후보 3개. 429 등 오류는 화면에 표시.
 - **발행**: "지금 발행" / "예약 발행". Threads는 Threads API, Instagram은 Graph API(이미지 필수). 이미지는 Supabase Storage 공개 버킷 `post-images`에 업로드.
 - **토큰**: `THREADS_ACCESS_TOKEN`, `THREADS_USER_ID`, `IG_ACCESS_TOKEN`, `IG_USER_ID`. 없으면 화면에 "연결 필요"로 표시.
 - **예약 실행**: Vercel Hobby 크론은 하루 1회라, Supabase `pg_cron`(5분마다) + `pg_net`이 `/api/cron/publish`를 호출(예약 시각이 지난 글이 있을 때만). URL/`CRON_SECRET`/Vercel 보호 우회키는 Supabase Vault(`publish_url`, `cron_secret`, `vercel_bypass`)에 저장. 마이그레이션 `0002_publish.sql` 참고.

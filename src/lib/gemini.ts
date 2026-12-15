@@ -10,7 +10,7 @@ const LIMIT: Record<string, string> = {
 };
 
 export async function generateDrafts(opts: { platform: string; topic: string; voice?: { description?: string; samples?: string[] } | null; reference?: string }): Promise<string[]> {
-  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-2.5-flash";
+  const model = (process.env.GEMINI_MODEL ?? "").trim() || "gemini-3.5-flash-lite";
   const voice = opts.voice;
   const system = [
     "당신은 SNS 마케팅 카피라이터입니다. 한국어로 쓰고, 사실을 지어내지 마세요.",

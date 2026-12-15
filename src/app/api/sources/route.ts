@@ -8,6 +8,8 @@ export async function GET(req: Request) {
     sb.from("sources").select("*").order("created_at"),
     sb.from("ideas").select("*").eq("used", false).order("created_at", { ascending: false }).limit(100),
   ]);
+  const err = s.error ?? i.error;
+  if (err) return Response.json({ error: err.message }, { status: 500 });
   return Response.json({ sources: s.data ?? [], ideas: i.data ?? [] });
 }
 
@@ -23,6 +25,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   if (!isAdmin(req)) return unauthorized();
   const { id } = await req.json();
-  await db().from("sources").delete().eq("id", id);
+  const { error } = await db().from("sources").delete().eq("id", id);
+  if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json({ ok: true });
 }

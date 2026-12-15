@@ -1,35 +1,25 @@
-# Posteady Lite — 개인용 SNS 마케팅 자동화
+# Posteady Lite — 개인용 SNS 마케팅 대시보드
 
-[Posteady](https://posteady.com)의 핵심 파이프라인(수집 → 브랜드 보이스 초안 → 예약 발행 → 성과 분석)을 Threads·Instagram용으로 구현한 개인 운영 도구.
+외부 API(AI, Threads, Instagram) 연동 없이 쓰는 수동형 대시보드. 글 초안 작성 → 예약 → 직접 발행 후 기록 → 성과 입력/요약.
 
-```
-RSS/링크 ─(cron 6h)→ ideas ─(Claude, 브랜드 보이스)→ 초안 ─(예약)→ cron 5분 → Threads/IG 발행
-                                                                 └→ cron 매일 → 인사이트 수집 → AI 리포트
-```
+- **작성**: 글을 쓰고 초안으로 저장(글자 수 표시). 링크를 넣으면 본문 일부를 붙여줘요.
+- **캘린더**: 예약된 글 목록. 시간이 지나면 강조 표시. 복사 → 직접 게시 → "발행 완료"로 기록(반복 설정 시 다음 회차 자동 예약).
+- **소스**: RSS를 등록하면 매일 1회 수집해 아이디어로 쌓고, 아이디어에서 바로 초안 생성.
+- **말투 메모**: 브랜드 말투 설명과 샘플을 보관.
+- **성과**: 플랫폼에서 확인한 조회·좋아요·댓글·리포스트를 직접 입력, 합계와 상위 글 요약.
 
-## 1. Supabase
-1. 프로젝트 생성 → SQL Editor에서 `supabase/migrations/0001_init.sql` 실행 (RLS 켜짐, service role만 접근).
-2. Project Settings > API 에서 URL, `service_role` 키 복사.
+## 구성
+Next.js + Supabase(DB) + Vercel. 스키마는 `supabase/migrations/0001_init.sql`.
 
-## 2. Meta 토큰
-- **Threads**: developers.facebook.com 앱 생성 → Threads API 사용 설정 → 권한 `threads_basic`, `threads_content_publish`, `threads_manage_insights` → 장기 토큰(60일) 발급, `THREADS_USER_ID` 확인.
-- **Instagram**: 비즈니스/크리에이터 계정 + 페이스북 페이지 연결 → `instagram_content_publish`, `instagram_manage_insights` → 장기 토큰, `IG_USER_ID`. **IG는 이미지 URL(공개 접근 가능)이 필수**.
-- 토큰은 약 60일마다 갱신 필요.
+## 환경변수 (`.env.example`)
+`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(새 Secret key `sb_secret_...` 가능), `ADMIN_TOKEN`, `CRON_SECRET`.
 
-## 3. 환경변수 (`.env.example` 참고)
-`ADMIN_TOKEN`, `CRON_SECRET`은 `openssl rand -hex 32`로 생성.
-
-## 4. 배포 (Vercel)
-1. 저장소를 Vercel에 import, 위 환경변수 등록. (Vercel은 `CRON_SECRET`을 크론 호출에 자동으로 `Authorization: Bearer`로 첨부)
-2. `vercel.json`의 크론: 발행(5분), 수집(6시간), 인사이트(매일). Hobby 플랜은 크론이 하루 1회로 제한되므로 Pro 또는 외부 스케줄러 필요.
-3. 접속 후 상단에 `ADMIN_TOKEN` 입력.
-
-## 5. 사용 순서
-브랜드 보이스 탭에 내 글 샘플 입력 → 소스 탭에 RSS 추가 → 아이디어에서 초안 생성(또는 작성 탭에서 주제/링크) → 수정 후 예약 → 캘린더/성과 확인.
+## 크론
+`vercel.json`: RSS 수집 하루 1회(Hobby 플랜 한도). 호출은 `Authorization: Bearer $CRON_SECRET`.
 
 ## 로컬 실행
-`cp .env.example .env.local` 후 값 채우고 `npm install && npm run dev`.
+`cp .env.example .env.local` 후 값을 채우고 `npm install && npm run dev`.
 
 ## 주의
-- 개인 운영 전제의 단일 관리자 토큰 인증. 다중 사용자 서비스로 확장하려면 Supabase Auth + RLS 필요.
+- 단일 관리자 토큰 인증(개인용). 다중 사용자로 확장하려면 Supabase Auth + RLS 필요.
 - 소스/링크 URL을 서버가 가져오므로 `ADMIN_TOKEN`을 유출하지 마세요.
